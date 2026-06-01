@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Ứng tuyển Đại học</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: none;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #f1f3f5;
+        }
+
+        .action-btn {
+            cursor: pointer;
+        }
+
+        .action-btn:hover {
+            text-decoration: underline;
+        }
+
+        .badge-nv {
+            font-size: 0.9em;
+            padding: 0.4em 0.6em;
+            border-radius: 8px;
+        }
+
+        .alert-text-justify {
+            text-align: justify;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* CSS dùng để ẩn cột Thao tác (cột thứ 10) */
+        .hide-action-col th:nth-child(10),
+        .hide-action-col td:nth-child(10) {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid mt-5 mb-5 px-4">
+        <h2 class="text-center text-primary mb-4 fw-bold">🎓 Danh sách Hồ sơ Đại học</h2>
+
+        <div class="card p-4 mb-4 mx-auto" style="max-width: 1200px;">
+            <h5 class="mb-3" id="formTitle">Thêm trường mới</h5>
+            <form id="appForm" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label text-danger fw-bold">Thứ tự NV</label>
+                    <input type="number" id="preference_order" class="form-control border-danger" required min="1"
+                        placeholder="VD: 1">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tên trường</label>
+                    <input type="text" id="uni_name" class="form-control" required
+                        placeholder="VD: Đại học Công nghệ Thông tin (UIT)">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ngành học</label>
+                    <input type="text" id="major" class="form-control" required placeholder="VD: Trí tuệ Nhân tạo">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Phương thức</label>
+                    <input type="text" id="method" class="form-control" required
+                        placeholder="VD: Xét tuyển thẳng / ĐGNL">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Điểm thi</label>
+                    <input type="text" id="exam_score" class="form-control" placeholder="VD: 850">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Điểm xét tuyển</label>
+                    <input type="text" id="score" class="form-control" placeholder="VD: 27.5">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái hồ sơ</label>
+                    <select id="status" class="form-select">
+                        <option value="Đang chuẩn bị">Đang chuẩn bị</option>
+                        <option value="Đã nộp hồ sơ">Đã nộp hồ sơ</option>
+                        <option value="Chờ kết quả">Chờ kết quả</option>
+                        <option value="Đã trúng tuyển">Đã trúng tuyển</option>
+                        <option value="Trượt">Trượt</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Học bổng</label>
+                    <input type="text" id="scholarship_status" class="form-control"
+                        placeholder="VD: Chiến binh Công nghệ">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Ngày dự kiến</label>
+                    <input type="date" id="expected_date" class="form-control" required>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                    <button type="button" id="cancelBtn" class="btn btn-secondary d-none px-4"
+                        onclick="cancelEdit()">Hủy</button>
+                    <button type="submit" id="submitBtn" class="btn btn-primary px-4">Thêm hồ sơ</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card p-4 mx-auto" style="max-width: 1200px;">
+
+            <div class="alert alert-danger alert-text-justify mb-4" role="alert">
+                <span class="fw-bold">Thông tư số 06/2026/TT-BGDĐT:</span> Theo Quy chế tuyển sinh các
+                ngành đào tạo trình độ đại học và ngành giáo dục mầm non trình độ cao đẳng của Bộ Giáo dục và Đào tạo,
+                nguồn xét tuyển vào chương trình đào tạo trình độ đại học là thí sinh có tổng điểm 3 môn thi tốt nghiệp
+                trung học phổ thông tương ứng tổ hợp xét tuyển (hoặc điểm thi của môn Toán và Ngữ văn và một môn khác)
+                <strong>đạt tối thiểu 15 theo thang điểm 30</strong>. Quy định này không áp dụng với thí sinh đặc cách
+                hoặc được miễn thi tốt nghiệp.
+            </div>
+
+
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center" id="appTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>NV</th>
+                            <th class="text-start">Trường</th>
+                            <th class="text-start">Ngành</th>
+                            <th>Phương thức</th>
+                            <th>Điểm thi</th>
+                            <th>Điểm XT</th>
+                            <th>Trạng thái</th>
+                            <th>Học bổng</th>
+                            <th>Ngày kết quả</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let applications = JSON.parse(localStorage.getItem('uni_apps')) || [];
+        let currentEditId = null;
+
+        const appForm = document.getElementById('appForm');
+        const tableBody = document.getElementById('tableBody');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const formTitle = document.getElementById('formTitle');
+        const appTable = document.getElementById('appTable');
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+
+            if (applications.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">Chưa có dữ liệu. Hãy thêm trường bạn đang apply!</td></tr>';
+                return;
+            }
+
+            applications.sort((a, b) => parseInt(a.preference_order) - parseInt(b.preference_order));
+
+            applications.forEach((app) => {
+                let badgeClass = 'bg-warning text-dark';
+                if (app.status === 'Đã trúng tuyển') badgeClass = 'bg-success';
+                if (app.status === 'Trượt') badgeClass = 'bg-danger';
+                if (app.status === 'Đã nộp hồ sơ') badgeClass = 'bg-info text-dark';
+
+                let dateObj = new Date(app.expected_date);
+                let formattedDate = ('0' + dateObj.getDate()).slice(-2) + '/' +
+                    ('0' + (dateObj.getMonth() + 1)).slice(-2) + '/' +
+                    dateObj.getFullYear();
+
+                const row = `
+                <tr>
+                    <td><span class="badge bg-danger badge-nv">NV ${app.preference_order}</span></td>
+                    <td class="fw-bold text-start">${app.uni_name}</td>
+                    <td class="text-start">${app.major}</td>
+                    <td><span class="badge bg-secondary">${app.method}</span></td>
+                    <td class="fw-bold">${app.exam_score || '---'}</td>
+                    <td class="fw-bold text-primary">${app.score || '---'}</td>
+                    <td><span class="badge ${badgeClass}">${app.status}</span></td>
+                    <td>${app.scholarship_status || '---'}</td>
+                    <td>${formattedDate}</td>
+                    <td>
+                        <span class="action-btn fw-bold text-primary me-2" onclick="editApp(${app.id})">Sửa</span>
+                        <span class="action-btn fw-bold text-danger" onclick="deleteApp(${app.id})">Xóa</span>
+                    </td>
+                </tr>
+            `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        appForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const formData = {
+                id: currentEditId ? currentEditId : Date.now(),
+                preference_order: document.getElementById('preference_order').value,
+                uni_name: document.getElementById('uni_name').value,
+                major: document.getElementById('major').value,
+                method: document.getElementById('method').value,
+                exam_score: document.getElementById('exam_score').value,
+                score: document.getElementById('score').value,
+                status: document.getElementById('status').value,
+                scholarship_status: document.getElementById('scholarship_status').value,
+                expected_date: document.getElementById('expected_date').value
+            };
+
+            if (currentEditId) {
+                const index = applications.findIndex(app => app.id === currentEditId);
+                applications[index] = formData;
+                cancelEdit();
+            } else {
+                applications.push(formData);
+                appForm.reset();
+            }
+
+            localStorage.setItem('uni_apps', JSON.stringify(applications));
+            renderTable();
+        });
+
+        function editApp(id) {
+            const appToEdit = applications.find(app => app.id === id);
+            if (!appToEdit) return;
+
+            document.getElementById('preference_order').value = appToEdit.preference_order || '';
+            document.getElementById('uni_name').value = appToEdit.uni_name;
+            document.getElementById('major').value = appToEdit.major;
+            document.getElementById('method').value = appToEdit.method;
+            document.getElementById('exam_score').value = appToEdit.exam_score || '';
+            document.getElementById('score').value = appToEdit.score || '';
+            document.getElementById('status').value = appToEdit.status;
+            document.getElementById('scholarship_status').value = appToEdit.scholarship_status;
+            document.getElementById('expected_date').value = appToEdit.expected_date;
+
+            currentEditId = id;
+            formTitle.innerText = "Cập nhật hồ sơ";
+            submitBtn.innerText = "Cập nhật";
+            submitBtn.classList.replace('btn-primary', 'btn-success');
+            cancelBtn.classList.remove('d-none');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            currentEditId = null;
+            appForm.reset();
+            formTitle.innerText = "Thêm trường mới";
+            submitBtn.innerText = "Thêm hồ sơ";
+            submitBtn.classList.replace('btn-success', 'btn-primary');
+            cancelBtn.classList.add('d-none');
+        }
+
+        function deleteApp(id) {
+            if (confirm("Bạn có chắc chắn muốn xóa hồ sơ này không?")) {
+                applications = applications.filter(app => app.id !== id);
+                localStorage.setItem('uni_apps', JSON.stringify(applications));
+
+                if (currentEditId === id) cancelEdit();
+
+                renderTable();
+            }
+        }
+
+        // --- TÍNH NĂNG ẨN/HIỆN CỘT THAO TÁC (COMMAND + C) ---
+        document.addEventListener('keydown', function (e) {
+            // Kiểm tra phím Command (Mac) hoặc Ctrl (Windows) + phím C
+            if ((e.metaKey || e.ctrlKey) && (e.key === 'c' || e.key === 'C')) {
+
+                // Lấy ra phần tử đang được active (ví dụ: ô input đang gõ)
+                const activeTag = document.activeElement.tagName;
+
+                // Nếu người dùng đang bôi đen chữ để copy, hoặc đang nhập liệu vào form thì bỏ qua
+                if (window.getSelection().toString().length > 0 || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+                    return;
+                }
+
+                e.preventDefault(); // Ngăn trình duyệt thực hiện lệnh copy rỗng
+
+                // Bật/tắt class để ẩn/hiện cột
+                appTable.classList.toggle('hide-action-col');
+            }
+        });
+
+        renderTable();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
+
+```
